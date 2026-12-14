@@ -1,0 +1,12 @@
+{
+  "name": "প্রস্তুতি কেন্দ্র: ধর্মীয় পরামর্শদাতা",
+  "short_name": "প্রস্তুতি",
+  "description": "৩০ দিনের প্রস্তুতি: প্ল্যান, সিলেবাস, ফ্ল্যাশকার্ড, টাইমার ও ভাইভা",
+  "lang": "bn",
+  "start_url": "./index.html#today",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f4",
+  "theme_color": "#1b6b57",
+  "icons": [{ "src": "assets/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
