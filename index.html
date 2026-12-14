@@ -50,20 +50,21 @@
 </header>
 <main><div class="wrap" id="view" tabindex="-1"></div></main>
 <footer><div class="wrap">
-  <div>নামাজের সময় ঢাকার আনুমানিক সময়, ২–৩ মিনিট এদিক-ওদিক হতে পারে। তথ্য শুধু এই ব্রাউজারে সংরক্ষিত থাকে, তাই নিয়মিত ব্যাকআপ নিন।</div>
-  <div class="note" id="lastBackup"></div>
-  <div class="row backup">
-    <button class="btn" id="saveFileBtn" type="button">ব্যাকআপ ফাইল সেভ করুন</button>
-    <button class="btn ghost" id="loadFileBtn" type="button">ফাইল থেকে ফিরিয়ে আনুন</button>
-    <input type="file" id="fileIn" accept=".json,application/json,text/plain" hidden>
-    <button class="btn ghost" id="exportBtn" type="button">লেখা হিসেবে কপি</button>
-    <button class="btn ghost" id="importBtn" type="button">লেখা পেস্ট করে ফেরান</button>
-  </div>
-  <div id="backupBox" class="backup" hidden>
-    <div class="field"><label for="backupText" id="backupLab">ব্যাকআপ</label><textarea id="backupText" rows="5"></textarea></div>
-    <div class="row" style="margin-top:8px"><button class="btn" id="backupGo" type="button">ঠিক আছে</button><button class="btn ghost" id="backupCopy" type="button">কপি করুন</button><span class="note" id="backupMsg" role="status"></span></div>
-  </div>
-  <p class="note kb-hint">কিবোর্ড: <kbd>১</kbd>–<kbd>৭</kbd> বা <kbd>1</kbd>–<kbd>7</kbd> চাপলে পাতা বদলায়। ফ্ল্যাশকার্ডে <kbd>Space</kbd> উল্টায়, <kbd>←</kbd> <kbd>→</kbd> আগে-পরে, <kbd>J</kbd> জানি, <kbd>A</kbd> আবার। টাইমারে <kbd>Space</kbd> চালু/থামায়।</p>
+  <details class="bk">
+    <summary>ব্যাকআপ</summary>
+    <div class="note" id="lastBackup"></div>
+    <div class="row backup">
+      <button class="btn" id="saveFileBtn" type="button">ব্যাকআপ সেভ করুন</button>
+      <button class="btn ghost" id="loadFileBtn" type="button">ব্যাকআপ ফেরান</button>
+      <input type="file" id="fileIn" accept=".json,application/json,text/plain" hidden>
+      <button class="btn ghost" id="exportBtn" type="button">লেখা হিসেবে কপি</button>
+      <button class="btn ghost" id="importBtn" type="button">লেখা পেস্ট করে ফেরান</button>
+    </div>
+    <div id="backupBox" class="backup" hidden>
+      <div class="field"><label for="backupText" id="backupLab">ব্যাকআপ</label><textarea id="backupText" rows="5"></textarea></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="backupGo" type="button">ঠিক আছে</button><button class="btn ghost" id="backupCopy" type="button">কপি করুন</button><span class="note" id="backupMsg" role="status"></span></div>
+    </div>
+  </details>
 </div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="js/data.js"></script>

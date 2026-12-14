@@ -174,7 +174,7 @@ function statsHtml(n){
   return '<div class="stats">'+
    '<div class="stat">'+ring(pct,'ringAll')+'<div><div class="lab">মোট অগ্রগতি</div><div class="val" id="stTotal">'+bn(totalDone())+'<small> / '+bn(TOTAL)+'</small></div></div></div>'+
    '<div class="stat" title="যেদিন অন্তত ৩টি ব্লক শেষ, সেদিন গোনা হয়"><span class="si g">'+svgI('i-today')+'</span><div><div class="lab">টানা দিন</div><div class="val" id="stStreak">'+bn(streak())+'<small> দিন</small></div></div></div>'+
-   '<div class="stat"><span class="si">'+svgI('i-plan')+'</span><div><div class="lab">আজকের ব্লক</div><div class="val" id="stToday">'+bn(dayDone(n))+'<small> / '+bn(5)+'</small></div></div></div>'+
+   '<div class="stat" title="আজকের ৫টি পড়ার ব্লকের (ইসলামী জ্ঞান, সাধারণ বিষয়, যোহরের পর, মাগরিবের পর, রিভিউ) কয়টিতে টিক দিয়েছেন"><span class="si">'+svgI('i-plan')+'</span><div><div class="lab">আজ পড়া শেষ</div><div class="val" id="stToday">'+bn(dayDone(n))+'<small> / '+bn(5)+' ব্লক</small></div></div></div>'+
    '<a class="stat" href="#focus" style="text-decoration:none;color:inherit"><span class="si">'+svgI('i-focus')+'</span><div><div class="lab">আজ ফোকাস</div><div class="val" id="stFocus">'+bn(focusToday())+'<small> মি</small></div></div></a>'+
    '<a class="stat" href="#apply" style="text-decoration:none;color:inherit"><span class="si g">'+svgI('i-apply')+'</span><div><div class="lab">আবেদনের বাকি</div><div class="val">'+(dl>0?bn(dl)+'<small> দিন</small>':'<small>শেষ</small>')+'</div></div></a>'+
   '</div>';
@@ -184,7 +184,7 @@ function refreshStats(){
   var set=function(id,h){var e=document.getElementById(id);if(e)e.innerHTML=h;};
   set('stTotal',bn(totalDone())+'<small> / '+bn(TOTAL)+'</small>');
   set('stStreak',bn(streak())+'<small> দিন</small>');
-  set('stToday',bn(dayDone(n))+'<small> / '+bn(5)+'</small>');
+  set('stToday',bn(dayDone(n))+'<small> / '+bn(5)+' ব্লক</small>');
   set('stFocus',bn(focusToday())+'<small> মি</small>');
   var rg=document.getElementById('ringAll');
   if(rg){var pct=Math.round(totalDone()/TOTAL*100),c=2*Math.PI*24;rg.querySelector('.fg').setAttribute('stroke-dashoffset',(c*(1-pct/100)).toFixed(2));rg.querySelector('text').textContent=bn(pct)+'%';}
@@ -418,7 +418,13 @@ function deckStats(){
 }
 function grade(c,ok){
   var k=ckey(c),r=state.cards.srs[k],L=dayLog(),t=today(),res;
-  if(ok){
+  if(ok==='learned'){
+    /* নিজে বেছে নেওয়া: এইমাত্র শিখলাম, দুই দিন পর আবার দেখাবে */
+    if(!r){r={b:2,w:0};L.nw++;}
+    r.st='learned';r.b=2;L.learned++;fc.sess.learned++;res='learned';
+    r.due=ymd(addD(new Date(),GAP[r.b]));
+  }
+  else if(ok){
     if(!r){r={b:3,st:'knew',w:0};L.knew++;L.nw++;fc.sess.knew++;res='knew';}
     else if(r.st==='learning'){r.st='learned';r.b=2;L.learned++;fc.sess.learned++;res='learned';}
     else{r.b=Math.min(6,r.b+1);L.rev++;fc.sess.rev++;res='rev';}
@@ -439,7 +445,7 @@ function vCards(){
   h+='<div id="fcStats">'+fcStatsHtml()+'</div>';
   h+='<div id="fcBox">'+cardBox()+'</div>';
   h+='<details class="card fc-set"><summary>দৈনিক নতুন কার্ডের সংখ্যা ও নিয়ম</summary><div class="row" style="align-items:center;margin-top:8px"><div class="field"><label for="fcDaily">প্রতিদিন নতুন কার্ড</label><select id="fcDaily">'+[10,20,30,40,50,999].map(function(n){return '<option value="'+n+'"'+(Number(state.cards.daily)===n?' selected':'')+'>'+(n>=999?'সীমা নেই':bn(n)+'টি')+'</option>';}).join('')+'</select></div></div>'+
-     '<ul class="tips" style="margin-top:10px"><li>প্রতিদিন আলাদা নতুন কার্ড আসে। দিনে ৩০টি হলে ৩৬৭টি কার্ড প্রায় ১৩ দিনে প্রথমবার দেখা শেষ হবে।</li><li>"জানি" চাপলে কার্ডটি কয়েক দিন পর আবার আসবে, প্রতিবার আরো দেরিতে (১, ২, ৪, ৮, ১৬, ৩০ দিন)।</li><li>"আবার দেখব" চাপলে আজকেই আবার আসবে, তারপর ছোট বিরতিতে।</li><li>প্রথম দেখাতেই জানলে গোনা হয় "জানা ছিল"; আগে ভুল করে পরে পারলে গোনা হয় "নতুন শিখেছি"।</li></ul></details>';
+     '<ul class="tips" style="margin-top:10px"><li>প্রতিদিন আলাদা নতুন কার্ড আসে। দিনে ৩০টি হলে ৩৬৭টি কার্ড প্রায় ১৩ দিনে প্রথমবার দেখা শেষ হবে।</li><li>"জানি" চাপলে কার্ডটি কয়েক দিন পর আবার আসবে, প্রতিবার আরো দেরিতে (১, ২, ৪, ৮, ১৬, ৩০ দিন)।</li><li>"আবার দেখব" চাপলে আজকেই আবার আসবে, তারপর ছোট বিরতিতে।</li><li>"জানি" মানে আগে থেকেই জানতেন: গোনা হয় "জানা ছিল"। আগে "আবার দেখব" দেওয়া কার্ড পরে পারলে নিজে থেকেই "নতুন শিখেছি"-তে যায়।</li><li>"★ নতুন শিখেছি" চাপুন যখন কার্ডটি এইমাত্র শিখলেন: গোনা হয় "নতুন শিখেছি", দুই দিন পর আবার ঝালাইয়ে আসবে।</li></ul></details>';
   h+='<h2 class="sec">নিজের কার্ড যোগ করুন</h2><form class="card" id="addCard" autocomplete="off"><div class="field"><label for="cq">প্রশ্ন</label><input id="cq" required maxlength="300"></div><div class="field" style="margin-top:8px"><label for="ca">উত্তর</label><textarea id="ca" rows="2" required maxlength="600"></textarea></div><div class="row" style="margin-top:10px"><button class="btn" type="submit">কার্ড যোগ করুন</button></div></form>';
   if(state.cards.custom.length){
     h+='<div class="card" style="margin-top:12px"><h3>আমার কার্ড ('+bn(state.cards.custom.length)+')</h3>'+state.cards.custom.map(function(c,i){return '<div class="topic"><span class="nm">'+esc(c.q)+'</span><button class="btn ghost sm" type="button" data-act="delcard" data-i="'+i+'" aria-label="কার্ড মুছুন">মুছুন</button></div>';}).join('')+'</div>';
@@ -478,9 +484,9 @@ function cardBox(){
    '<div class="track fc-prog"><i style="width:'+pct+'%"></i></div>'+
    '<div class="flash-wrap"><button type="button" class="flash'+(fc.flip?' flipped':'')+(anim?' anim':'')+'" data-act="flip" aria-live="polite" style="--h:'+deckHue(c.deck)+'">'+
      '<span class="tag">'+esc(c.deck)+'</span>'+badge+'<span class="q">'+esc(c.q)+'</span>'+(fc.flip?'<span class="a">'+esc(c.a)+'</span>':'<span class="hint">উত্তর মনে মনে বলুন, তারপর চাপ দিন (বা Space)</span>')+'</button></div>'+
-   (fc.flip?'<div class="fc-actions grade"><button class="btn warn big" type="button" data-act="again">✗ আবার দেখব <kbd>A</kbd></button><button class="btn big" type="button" data-act="know">✓ জানি <kbd>J</kbd></button></div>':
-     '<div class="fc-actions grade"><button class="btn big wide" type="button" data-act="flip">উত্তর দেখুন</button></div>')+
-   '<div class="fc-actions minor"><button class="btn ghost sm" type="button" data-act="prev">← আগের</button><button class="btn ghost sm" type="button" data-act="next">পরের →</button>'+(fc.mode==='browse'?'<button class="btn ghost sm" type="button" data-act="shuffle">এলোমেলো</button>':'')+'</div>';
+   '<div class="fc-actions reveal"><button class="btn ghost wide" type="button" data-act="flip">'+(fc.flip?'উত্তর লুকান':'উত্তর দেখুন')+' <kbd>Space</kbd></button></div>'+
+   '<div class="fc-actions grade three"><button class="btn warn big" type="button" data-act="again">✗ আবার দেখব <kbd>A</kbd></button><button class="btn gold big" type="button" data-act="learned">★ নতুন শিখেছি <kbd>N</kbd></button><button class="btn big" type="button" data-act="know">✓ জানি <kbd>J</kbd></button></div>'+
+   '<div class="fc-actions minor"><button class="btn ghost sm" type="button" data-act="prev">← আগের</button><button class="btn ghost sm" type="button" data-act="shuffle">⇄ এলোমেলো</button><button class="btn ghost sm" type="button" data-act="next">পরের →</button></div>';
 }
 function repaintCard(){
   var b=document.getElementById('fcBox');if(!b)return;
@@ -494,7 +500,7 @@ function fcGrade(ok){
   var res=grade(c,ok);
   if(fc.mode==='daily'){
     fc.queue.splice(fc.pos,1);
-    if(!ok){var at=Math.min(fc.queue.length,fc.pos+4);fc.queue.splice(at,0,c);}else fc.done++;
+    if(ok===false){var at=Math.min(fc.queue.length,fc.pos+4);fc.queue.splice(at,0,c);}else fc.done++;
     if(fc.pos>=fc.queue.length)fc.pos=0;
   }else fc.pos=(fc.pos+1)%fc.queue.length;
   fc.flip=false;fc.anim=false;
@@ -721,9 +727,10 @@ document.addEventListener('click',function(e){
   else if(a==='fcmore'){fc.extra+=10;buildQueue(false);repaintCard();}
   else if(a==='flip'){if(fc.queue.length){fc.flip=!fc.flip;fc.anim=true;repaintCard();}}
   else if(a==='know'||a==='again'){fcGrade(a==='know');}
+  else if(a==='learned'){fcGrade('learned');}
   else if(a==='next'){if(fc.queue.length){fc.pos=(fc.pos+1)%fc.queue.length;fc.flip=false;repaintCard();}}
   else if(a==='prev'){if(fc.queue.length){fc.pos=(fc.pos-1+fc.queue.length)%fc.queue.length;fc.flip=false;repaintCard();}}
-  else if(a==='shuffle'){buildQueue(true);repaintCard();}
+  else if(a==='shuffle'){if(fc.mode==='daily'){fc.queue=seeded(fc.queue,String(Math.random()));fc.pos=0;fc.flip=false;}else buildQueue(true);repaintCard();toast('কার্ডগুলো এলোমেলো করা হয়েছে।');}
   else if(a==='delcard'){
     var i=Number(b.dataset.i),c2=state.cards.custom[i];
     if(c2){
@@ -1043,7 +1050,7 @@ document.addEventListener('keydown',function(e){
   var onBtn=t&&(t.tagName==='BUTTON'||t.tagName==='SUMMARY');
   if(k===' '&&onBtn)return; /* বোতামে থাকলে Space বোতামটিই চাপে */
   if(view==='cards'&&fc.queue.length){
-    var map={' ':'flip','ArrowRight':'next','ArrowLeft':'prev','j':'know','J':'know','a':'again','A':'again'};
+    var map={' ':'flip','ArrowRight':'next','ArrowLeft':'prev','j':'know','J':'know','a':'again','A':'again','n':'learned','N':'learned'};
     if(map[k]){e.preventDefault();var bt=document.querySelector('#fcBox [data-act="'+map[k]+'"]');if(bt)bt.click();}
   }else if(view==='focus'&&k===' '){
     e.preventDefault();var sb=document.getElementById('tStart');if(sb)sb.click();

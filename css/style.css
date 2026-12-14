@@ -472,3 +472,24 @@ footer{background:color-mix(in srgb,var(--surface) 60%,transparent)}
 @media (min-width:721px){.nav{max-width:none;padding-left:clamp(8px,2.6vw,44px);padding-right:clamp(8px,2.6vw,44px)}}
 @media (min-width:1080px){.today-grid{grid-template-columns:minmax(0,1fr) clamp(320px,28vw,460px)}}
 @media (min-width:1500px){.fc-today{grid-template-columns:repeat(4,1fr)}.flash{min-height:300px}.flash .q{max-width:60ch}}
+/* ফ্ল্যাশকার্ড: সব বোতাম সবসময় দেখা যায় */
+.fc-actions.reveal{display:grid;max-width:640px;margin:14px auto 0}
+.fc-actions.reveal .btn{justify-content:center;min-height:46px}
+.fc-actions.grade.three{grid-template-columns:repeat(3,1fr);max-width:640px;margin-top:10px}
+.fc-actions.grade.three .btn{justify-content:center;padding:10px 8px;line-height:1.25}
+.btn.gold.big{background:linear-gradient(135deg,#f6e3bf,#efcf8f);color:#7a4c08;border-color:transparent;box-shadow:0 6px 16px -10px #b7791f}
+:root[data-theme="dark"] .btn.gold.big{background:linear-gradient(135deg,#4a3a1c,#3a2c12);color:#f3c879}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.gold.big{background:linear-gradient(135deg,#4a3a1c,#3a2c12);color:#f3c879}}
+.fc-actions.minor{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:640px;margin:8px auto 0}
+.fc-actions.minor .btn{justify-content:center}
+@media (max-width:420px){.fc-actions.grade.three .btn{font-size:.9rem;min-height:56px}}
+.fc-actions.reveal .btn{width:100%}
+/* নিচের অংশ: শুধু এক লাইনের "ব্যাকআপ" */
+footer{padding:10px 0 24px;font-size:.86rem}
+details.bk summary{cursor:pointer;color:var(--muted);font-weight:600;min-height:32px;display:flex;align-items:center;list-style:none}
+details.bk summary::-webkit-details-marker{display:none}
+details.bk summary::before{content:"▸";margin-right:6px;transition:transform .2s}
+details.bk[open] summary::before{transform:rotate(90deg)}
+details.bk .row.backup{margin-top:8px}
+@media (max-width:720px){footer{padding-bottom:96px}}
+details.bk summary::after{content:none;display:none}

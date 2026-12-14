@@ -1,5 +1,5 @@
 /* অফলাইন ক্যাশ: ফাইল বদলালে VERSION বাড়িয়ে দিন */
-var VERSION='prostuti-v8';
+var VERSION='prostuti-v10';
 var FILES=['./','index.html','css/style.css','js/data.js','js/content.js','js/cards-extra.js','js/app.js','assets/logo.svg','assets/hero.svg','assets/pattern-light.svg','assets/pattern-dark.svg','manifest.webmanifest'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(VERSION).then(function(c){return c.addAll(FILES);}).then(function(){return self.skipWaiting();}));});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==VERSION;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});
