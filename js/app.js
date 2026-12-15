@@ -12,7 +12,7 @@ var IDS=['A','B','C','E','F'];
 var TOTAL=IDS.length*30+PRE.length;
 
 /* ---------- সংরক্ষিত অবস্থা ---------- */
-var state={start:'2026-12-15',city:'0',done:{},times:{},topics:{},cards:{known:{},custom:[],srs:{},log:{},daily:30},focus:{},viva:{},theme:'',lastBackup:'',myTimes:{d:'13:15',a:'16:00',i:'19:45'},notify:{on:false,lead:5,study:true,prayer:true,deadline:true,opt:false}};
+var state={start:'2026-12-15',city:'0',done:{},times:{},topics:{},cards:{known:{},custom:[],srs:{},log:{},daily:30,style:'mcq'},focus:{},viva:{},theme:'',lastBackup:'',myTimes:{d:'13:15',a:'16:00',i:'19:45'},notify:{on:false,lead:5,study:true,prayer:true,deadline:true,opt:false}};
 function load(){
   try{
     var raw=localStorage.getItem(KEY);if(!raw)return;
@@ -24,7 +24,7 @@ function merge(s){
   if(typeof s.start==='string')state.start=s.start;
   if(s.city!=null)state.city=String(s.city);
   ['done','times','topics','focus','viva'].forEach(function(k){if(s[k]&&typeof s[k]==='object')state[k]=s[k];});
-  if(s.cards&&typeof s.cards==='object'){state.cards.known=s.cards.known||{};state.cards.custom=Array.isArray(s.cards.custom)?s.cards.custom:[];if(s.cards.srs&&typeof s.cards.srs==='object')state.cards.srs=s.cards.srs;if(s.cards.log&&typeof s.cards.log==='object')state.cards.log=s.cards.log;if(s.cards.daily)state.cards.daily=Number(s.cards.daily)||30;}
+  if(s.cards&&typeof s.cards==='object'){state.cards.known=s.cards.known||{};state.cards.custom=Array.isArray(s.cards.custom)?s.cards.custom:[];if(s.cards.srs&&typeof s.cards.srs==='object')state.cards.srs=s.cards.srs;if(s.cards.log&&typeof s.cards.log==='object')state.cards.log=s.cards.log;if(s.cards.daily)state.cards.daily=Number(s.cards.daily)||30;if(s.cards.style==='flip'||s.cards.style==='mcq')state.cards.style=s.cards.style;}
   if(typeof s.theme==='string')state.theme=s.theme;
   if(typeof s.lastBackup==='string')state.lastBackup=s.lastBackup;
   if(s.myTimes&&typeof s.myTimes==='object')['d','a','i'].forEach(function(k){if(typeof s.myTimes[k]==='string')state.myTimes[k]=s.myTimes[k];});
@@ -508,10 +508,11 @@ function vCards(){
   var h='<div class="page-head ph-cards"><div><h1 class="page-title">ফ্ল্যাশকার্ড</h1><p class="page-sub">প্রতিদিন নতুন কিছু কার্ড, আর আগের কার্ডগুলো ঠিক সময়ে ফিরে আসে। যা ভালো জানেন তা দেরিতে, যা ভুলে যান তা তাড়াতাড়ি।</p></div><span class="ph-ic">'+svgI('i-cards')+'</span></div>';
   h+='<div class="seg fc-mode" role="group" aria-label="ধরন"><button type="button" data-act="fcmode" data-m="daily" aria-pressed="'+(fc.mode==='daily')+'">আজকের সেট</button><button type="button" data-act="fcmode" data-m="browse" aria-pressed="'+(fc.mode==='browse')+'">সব কার্ড দেখুন</button></div>';
   h+='<div class="decks" role="group" aria-label="ডেক">'+decks.map(function(d){return '<button type="button" data-act="deck" data-d="'+esc(d)+'" aria-pressed="'+(fc.deck===d)+'" style="--h:'+(d==='সব'?150:deckHue(d))+'">'+d+'</button>';}).join('')+'</div>';
+  h+='<div class="seg fc-style" role="group" aria-label="প্রশ্নের ধরন"><button type="button" data-act="fcstyle" data-s="mcq" aria-pressed="'+(state.cards.style==='mcq')+'">চার অপশন (MCQ)</button><button type="button" data-act="fcstyle" data-s="flip" aria-pressed="'+(state.cards.style!=='mcq')+'">উল্টানো কার্ড</button></div>';
   h+='<div id="fcStats">'+fcStatsHtml()+'</div>';
   h+='<div id="fcBox">'+cardBox()+'</div>';
   h+='<details class="card fc-set"><summary>দৈনিক নতুন কার্ডের সংখ্যা ও নিয়ম</summary><div class="row" style="align-items:center;margin-top:8px"><div class="field"><label for="fcDaily">প্রতিদিন নতুন কার্ড</label><select id="fcDaily">'+[10,20,30,40,50,999].map(function(n){return '<option value="'+n+'"'+(Number(state.cards.daily)===n?' selected':'')+'>'+(n>=999?'সীমা নেই':bn(n)+'টি')+'</option>';}).join('')+'</select></div></div>'+
-     '<ul class="tips" style="margin-top:10px"><li>প্রতিদিন আলাদা নতুন কার্ড আসে। দিনে ৩০টি হলে ৩৬৭টি কার্ড প্রায় ১৩ দিনে প্রথমবার দেখা শেষ হবে।</li><li>"জানি" চাপলে কার্ডটি কয়েক দিন পর আবার আসবে, প্রতিবার আরো দেরিতে (১, ২, ৪, ৮, ১৬, ৩০ দিন)।</li><li>"আবার দেখব" চাপলে আজকেই আবার আসবে, তারপর ছোট বিরতিতে।</li><li>"জানি" মানে আগে থেকেই জানতেন: গোনা হয় "জানা ছিল"। আগে "আবার দেখব" দেওয়া কার্ড পরে পারলে নিজে থেকেই "নতুন শিখেছি"-তে যায়।</li><li>"★ নতুন শিখেছি" চাপুন যখন কার্ডটি এইমাত্র শিখলেন: গোনা হয় "নতুন শিখেছি", দুই দিন পর আবার ঝালাইয়ে আসবে।</li></ul></details>';
+     '<ul class="tips" style="margin-top:10px"><li><b>চার অপশন (MCQ):</b> সঠিক উত্তরে চাপলে "জানা ছিল"-তে গোনা হয়; ভুল হলে সঠিক উত্তরটি দেখানো হয় এবং "নতুন শিখেছি"-তে গোনা হয়, দুই দিন পর আবার আসে।</li><li>প্রতিদিন আলাদা নতুন কার্ড আসে। দিনে ৩০টি হলে ৩৬৭টি কার্ড প্রায় ১৩ দিনে প্রথমবার দেখা শেষ হবে।</li><li>"জানি" চাপলে কার্ডটি কয়েক দিন পর আবার আসবে, প্রতিবার আরো দেরিতে (১, ২, ৪, ৮, ১৬, ৩০ দিন)।</li><li>"আবার দেখব" চাপলে আজকেই আবার আসবে, তারপর ছোট বিরতিতে।</li><li>"জানি" মানে আগে থেকেই জানতেন: গোনা হয় "জানা ছিল"। আগে "আবার দেখব" দেওয়া কার্ড পরে পারলে নিজে থেকেই "নতুন শিখেছি"-তে যায়।</li><li>"★ নতুন শিখেছি" চাপুন যখন কার্ডটি এইমাত্র শিখলেন: গোনা হয় "নতুন শিখেছি", দুই দিন পর আবার ঝালাইয়ে আসবে।</li></ul></details>';
   h+='<h2 class="sec">নিজের কার্ড যোগ করুন</h2><form class="card" id="addCard" autocomplete="off"><div class="field"><label for="cq">প্রশ্ন</label><input id="cq" required maxlength="300"></div><div class="field" style="margin-top:8px"><label for="ca">উত্তর</label><textarea id="ca" rows="2" required maxlength="600"></textarea></div><div class="row" style="margin-top:10px"><button class="btn" type="submit">কার্ড যোগ করুন</button></div></form>';
   if(state.cards.custom.length){
     h+='<div class="card" style="margin-top:12px"><h3>আমার কার্ড ('+bn(state.cards.custom.length)+')</h3>'+state.cards.custom.map(function(c,i){return '<div class="topic"><span class="nm">'+esc(c.q)+'</span><button class="btn ghost sm" type="button" data-act="delcard" data-i="'+i+'" aria-label="কার্ড মুছুন">মুছুন</button></div>';}).join('')+'</div>';
@@ -548,11 +549,56 @@ function cardBox(){
   var left=fc.queue.length,pct=fc.mode==='daily'?Math.round(fc.done/(fc.done+left)*100):Math.round((fc.pos)/left*100);
   return '<div class="fc-meta"><span>'+(fc.mode==='daily'?'আজকের সেটে বাকি <b>'+bn(left)+'</b>টি':'কার্ড '+bn(fc.pos+1)+' / '+bn(left))+'</span><span>'+bn(pct)+'%</span></div>'+
    '<div class="track fc-prog"><i style="width:'+pct+'%"></i></div>'+
-   '<div class="flash-wrap"><button type="button" class="flash'+(fc.flip?' flipped':'')+(anim?' anim':'')+'" data-act="flip" aria-live="polite" style="--h:'+deckHue(c.deck)+'">'+
+   (state.cards.style==='mcq'?mcqHtml(c,badge):flipHtml(c,badge,anim))+
+   '<div class="fc-actions minor"><button class="btn ghost sm" type="button" data-act="prev">← আগের</button><button class="btn ghost sm" type="button" data-act="shuffle">⇄ এলোমেলো</button><button class="btn ghost sm" type="button" data-act="next">পরের →</button></div>';
+}
+function flipHtml(c,badge,anim){
+  return '<div class="flash-wrap"><button type="button" class="flash'+(fc.flip?' flipped':'')+(anim?' anim':'')+'" data-act="flip" aria-live="polite" style="--h:'+deckHue(c.deck)+'">'+
      '<span class="tag">'+esc(c.deck)+'</span>'+badge+'<span class="q">'+esc(c.q)+'</span>'+(fc.flip?'<span class="a">'+esc(c.a)+'</span>':'<span class="hint">উত্তর মনে মনে বলুন, তারপর চাপ দিন (বা Space)</span>')+'</button></div>'+
    '<div class="fc-actions reveal"><button class="btn ghost wide" type="button" data-act="flip">'+(fc.flip?'উত্তর লুকান':'উত্তর দেখুন')+' <kbd>Space</kbd></button></div>'+
-   '<div class="fc-actions grade three"><button class="btn warn big" type="button" data-act="again">✗ আবার দেখব <kbd>A</kbd></button><button class="btn gold big" type="button" data-act="learned">★ নতুন শিখেছি <kbd>N</kbd></button><button class="btn big" type="button" data-act="know">✓ জানি <kbd>J</kbd></button></div>'+
-   '<div class="fc-actions minor"><button class="btn ghost sm" type="button" data-act="prev">← আগের</button><button class="btn ghost sm" type="button" data-act="shuffle">⇄ এলোমেলো</button><button class="btn ghost sm" type="button" data-act="next">পরের →</button></div>';
+   '<div class="fc-actions grade three"><button class="btn warn big" type="button" data-act="again">✗ আবার দেখব <kbd>A</kbd></button><button class="btn gold big" type="button" data-act="learned">★ নতুন শিখেছি <kbd>N</kbd></button><button class="btn big" type="button" data-act="know">✓ জানি <kbd>J</kbd></button></div>';
+}
+/* চার অপশনের প্রশ্ন: সঠিক উত্তর + একই ডেকের অন্য কার্ডের তিনটি উত্তর (দৈর্ঘ্যে কাছাকাছি) */
+var mcqCache={};
+function mcqOptions(c){
+  var k=ckey(c);if(mcqCache[k])return mcqCache[k];
+  var all=allCards(),pool=all.filter(function(x){return x.deck===c.deck&&x.a!==c.a;});
+  if(pool.length<3)pool=all.filter(function(x){return x.a!==c.a;});
+  var seen={},L=c.a.length;
+  pool=pool.filter(function(x){if(seen[x.a])return false;seen[x.a]=1;return true;})
+    .map(function(x){return {a:x.a,d:Math.abs(x.a.length-L)+Math.random()*L*0.6};})
+    .sort(function(p,q){return p.d-q.d;}).slice(0,8);
+  pool=seeded(pool,String(Math.random())).slice(0,3).map(function(x){return x.a;});
+  var opts=seeded(pool.concat([c.a]),String(Math.random()));
+  mcqCache[k]=opts;return opts;
+}
+function mcqHtml(c,badge){
+  var opts=mcqOptions(c),ans=fc.mcq&&fc.mcq.k===ckey(c)?fc.mcq:null,L='কখগঘ';
+  var h='<div class="flash mcq-q" style="--h:'+deckHue(c.deck)+'"><span class="tag">'+esc(c.deck)+'</span>'+badge+'<span class="q">'+esc(c.q)+'</span>'+
+    (ans?'<span class="mcq-res '+(ans.ok?'ok':'bad')+'">'+(ans.ok?'✓ সঠিক! "জানা ছিল"-তে গোনা হলো':'✗ ভুল হয়েছে। সঠিক উত্তরটি দেখে নিন: "নতুন শিখেছি"-তে গোনা হলো')+'</span>':'<span class="hint">সঠিক উত্তরটি বেছে নিন</span>')+'</div>';
+  h+='<div class="mcq-opts" role="group" aria-label="উত্তরের অপশন">'+opts.map(function(o,i){
+    var cls='mcq-o';if(ans){if(o===c.a)cls+=' right';else if(i===ans.i)cls+=' wrong';else cls+=' dim';}
+    return '<button type="button" class="'+cls+'" data-act="mcq" data-i="'+i+'"'+(ans?' disabled':'')+'><span class="mk">'+L[i]+'</span><span>'+esc(o)+'</span></button>';
+  }).join('')+'</div>';
+  if(ans)h+='<div class="fc-actions reveal"><button class="btn big wide" type="button" data-act="mcqnext">পরের প্রশ্ন →</button></div>';
+  return h;
+}
+function mcqPick(i){
+  var c=fc.queue[fc.pos];if(!c||(fc.mcq&&fc.mcq.k===ckey(c)))return;
+  var opts=mcqOptions(c),ok=opts[i]===c.a;
+  /* সঠিক: আগে থেকে জানা (জানা ছিল); ভুল: এইমাত্র সঠিকটা শিখলেন (নতুন শিখেছি) */
+  var res=grade(c,ok?true:'learned');
+  fc.mcq={k:ckey(c),i:i,ok:ok,res:res};
+  repaintCard();
+  var nb=document.querySelector('#fcBox [data-act="mcqnext"]');if(nb)nb.focus({preventScroll:true});
+}
+function mcqNext(){
+  var c=fc.queue[fc.pos];fc.mcq=null;if(!c)return;
+  delete mcqCache[ckey(c)];
+  if(fc.mode==='daily'){fc.queue.splice(fc.pos,1);fc.done++;if(fc.pos>=fc.queue.length)fc.pos=0;}
+  else fc.pos=(fc.pos+1)%fc.queue.length;
+  repaintCard();
+  if(fc.mode==='daily'&&!fc.queue.length)confetti();
 }
 function repaintCard(){
   var b=document.getElementById('fcBox');if(!b)return;
@@ -811,8 +857,11 @@ document.addEventListener('click',function(e){
   else if(a==='flip'){if(fc.queue.length){fc.flip=!fc.flip;fc.anim=true;repaintCard();}}
   else if(a==='know'||a==='again'){fcGrade(a==='know');}
   else if(a==='learned'){fcGrade('learned');}
-  else if(a==='next'){if(fc.queue.length){fc.pos=(fc.pos+1)%fc.queue.length;fc.flip=false;repaintCard();}}
-  else if(a==='prev'){if(fc.queue.length){fc.pos=(fc.pos-1+fc.queue.length)%fc.queue.length;fc.flip=false;repaintCard();}}
+  else if(a==='mcq'){mcqPick(Number(b.dataset.i));}
+  else if(a==='mcqnext'){mcqNext();}
+  else if(a==='fcstyle'){state.cards.style=b.dataset.s;fc.mcq=null;fc.flip=false;save();render(true);}
+  else if(a==='next'){fc.mcq=null;if(fc.queue.length){fc.pos=(fc.pos+1)%fc.queue.length;fc.flip=false;repaintCard();}}
+  else if(a==='prev'){fc.mcq=null;if(fc.queue.length){fc.pos=(fc.pos-1+fc.queue.length)%fc.queue.length;fc.flip=false;repaintCard();}}
   else if(a==='shuffle'){if(fc.mode==='daily'){fc.queue=seeded(fc.queue,String(Math.random()));fc.pos=0;fc.flip=false;}else buildQueue(true);repaintCard();toast('কার্ডগুলো এলোমেলো করা হয়েছে।');}
   else if(a==='delcard'){
     var i=Number(b.dataset.i),c2=state.cards.custom[i];

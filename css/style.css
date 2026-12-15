@@ -537,3 +537,21 @@ details.bk summary::after{content:none;display:none}
 .chip.tm{background:color-mix(in srgb,#3f7fe0 14%,transparent);color:#3f6fc0;border-color:transparent}
 :root[data-theme="dark"] .chip.tm{color:#8fb3f5}
 @media (max-width:520px){.psum-grid{grid-template-columns:1fr 1fr}}
+/* ফ্ল্যাশকার্ড: চার অপশন (MCQ) */
+.fc-style{margin-bottom:12px}
+.flash.mcq-q{cursor:default;min-height:170px}
+.mcq-res{display:block;margin-top:14px;font-weight:700;padding:8px 14px;border-radius:12px}
+.mcq-res.ok{background:color-mix(in srgb,#2f9e75 18%,transparent);color:#1f7a5a}
+.mcq-res.bad{background:color-mix(in srgb,#e0a64b 22%,transparent);color:#8a5a0c}
+:root[data-theme="dark"] .mcq-res.ok{color:#7fd8b4}:root[data-theme="dark"] .mcq-res.bad{color:#f3c879}
+.mcq-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:760px;margin:14px auto 0}
+.mcq-o{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;line-height:1.45;transition:transform .12s,border-color .12s,background .12s;box-shadow:var(--shadow)}
+.mcq-o:hover:not([disabled]){border-color:var(--accent);transform:translateY(-1px)}
+.mcq-o .mk{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--soft);color:var(--accent)}
+.mcq-o[disabled]{cursor:default}
+.mcq-o.right{border-color:#2f9e75;background:color-mix(in srgb,#2f9e75 14%,var(--surface))}
+.mcq-o.right .mk{background:#2f9e75;color:#fff}
+.mcq-o.wrong{border-color:#d9534f;background:color-mix(in srgb,#d9534f 12%,var(--surface))}
+.mcq-o.wrong .mk{background:#d9534f;color:#fff}
+.mcq-o.dim{opacity:.55}
+@media (max-width:640px){.mcq-opts{grid-template-columns:1fr}}
