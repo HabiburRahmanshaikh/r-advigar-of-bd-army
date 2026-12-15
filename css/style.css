@@ -509,3 +509,31 @@ details.bk summary::after{content:none;display:none}
 .sy-msg{min-height:1.2em;color:var(--bad,#c0392b);margin:8px 0 0}
 .linkish{background:none;border:0;color:var(--accent);padding:8px 0 0;cursor:pointer;font:inherit;text-decoration:underline}
 @media (max-width:380px){#syncBtn{min-width:36px;padding:0 6px}}
+/* কাজের শুরু ও শেষের সময় */
+.bt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0;flex-basis:100%;padding-left:34px}
+.blk{flex-wrap:wrap}
+.bt .btn.sm{min-height:34px;padding:4px 12px;font-size:.85rem}
+.bt .btn.go{background:linear-gradient(135deg,#2f9e75,#1b6b57)}
+.bt .btn.stop{background:linear-gradient(135deg,#e5734a,#c0532c);box-shadow:0 6px 14px -8px #c0532c}
+.bt-t{font-size:.85rem;font-variant-numeric:tabular-nums;padding:3px 10px;border-radius:999px}
+.bt-t.run{background:color-mix(in srgb,#e5734a 14%,transparent);color:#b4532c}
+.bt-t.done{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
+:root[data-theme="dark"] .bt-t.run{color:#f0a07d}
+.bt .linkish{padding:0;font-size:.82rem}
+.bt-f{display:inline-flex;align-items:center;gap:6px;font-size:.85rem}
+.bt-f input{min-height:34px;padding:2px 8px}
+@media (max-width:640px){.bt{padding-left:0}}
+/* প্ল্যান পাতার অগ্রগতির সারাংশ */
+.psum{margin-bottom:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--surface)),var(--surface))}
+.psum-big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.psum-big b{font-size:2.3rem;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.psum-big span{font-weight:600}
+.psum-bar{height:12px;margin:10px 0 4px}
+.psum-bar i{background:linear-gradient(90deg,var(--accent),var(--gold))}
+.psum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.psum-grid>div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.psum-grid b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.psum-grid span{font-size:.8rem;color:var(--muted)}
+.chip.tm{background:color-mix(in srgb,#3f7fe0 14%,transparent);color:#3f6fc0;border-color:transparent}
+:root[data-theme="dark"] .chip.tm{color:#8fb3f5}
+@media (max-width:520px){.psum-grid{grid-template-columns:1fr 1fr}}

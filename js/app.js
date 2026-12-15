@@ -12,7 +12,7 @@ var IDS=['A','B','C','E','F'];
 var TOTAL=IDS.length*30+PRE.length;
 
 /* ---------- সংরক্ষিত অবস্থা ---------- */
-var state={start:'2026-12-15',city:'0',done:{},topics:{},cards:{known:{},custom:[],srs:{},log:{},daily:30},focus:{},viva:{},theme:'',lastBackup:'',myTimes:{d:'13:15',a:'16:00',i:'19:45'},notify:{on:false,lead:5,study:true,prayer:true,deadline:true,opt:false}};
+var state={start:'2026-12-15',city:'0',done:{},times:{},topics:{},cards:{known:{},custom:[],srs:{},log:{},daily:30},focus:{},viva:{},theme:'',lastBackup:'',myTimes:{d:'13:15',a:'16:00',i:'19:45'},notify:{on:false,lead:5,study:true,prayer:true,deadline:true,opt:false}};
 function load(){
   try{
     var raw=localStorage.getItem(KEY);if(!raw)return;
@@ -23,7 +23,7 @@ function load(){
 function merge(s){
   if(typeof s.start==='string')state.start=s.start;
   if(s.city!=null)state.city=String(s.city);
-  ['done','topics','focus','viva'].forEach(function(k){if(s[k]&&typeof s[k]==='object')state[k]=s[k];});
+  ['done','times','topics','focus','viva'].forEach(function(k){if(s[k]&&typeof s[k]==='object')state[k]=s[k];});
   if(s.cards&&typeof s.cards==='object'){state.cards.known=s.cards.known||{};state.cards.custom=Array.isArray(s.cards.custom)?s.cards.custom:[];if(s.cards.srs&&typeof s.cards.srs==='object')state.cards.srs=s.cards.srs;if(s.cards.log&&typeof s.cards.log==='object')state.cards.log=s.cards.log;if(s.cards.daily)state.cards.daily=Number(s.cards.daily)||30;}
   if(typeof s.theme==='string')state.theme=s.theme;
   if(typeof s.lastBackup==='string')state.lastBackup=s.lastBackup;
@@ -140,10 +140,67 @@ function timelineHtml(n){
   return '<div class="tl" data-day="'+n+'">'+di.items.map(function(it){
     if(it.k==='p')return '<div class="pr"><span>'+it.n+'</span><span class="tm">'+fmt(it.t)+'</span></div>';
     var id='d'+n+'-'+it.id;
-    return '<div class="blk'+(it.id===curId?' now':'')+(state.done[id]?' done':'')+'" data-b="'+it.id+'"><input type="checkbox" id="'+id+'" data-id="'+id+'"'+(state.done[id]?' checked':'')+'><label for="'+id+'"><span class="what">'+it.what+(it.opt?'<span class="opt">ঐচ্ছিক</span>':'')+'</span><span class="time">'+fmt(it.t)+' থেকে '+fmt(it.t+it.dur)+'</span><span class="txt">'+it.txt+'</span></label></div>';
+    return '<div class="blk'+(it.id===curId?' now':'')+(state.done[id]?' done':'')+'" data-b="'+it.id+'"><input type="checkbox" id="'+id+'" data-id="'+id+'"'+(state.done[id]?' checked':'')+'><label for="'+id+'"><span class="what">'+it.what+(it.opt?'<span class="opt">ঐচ্ছিক</span>':'')+'</span><span class="time">'+fmt(it.t)+' থেকে '+fmt(it.t+it.dur)+'</span><span class="txt">'+it.txt+'</span></label>'+btHtml(id,sameD(di.date,new Date()))+'</div>';
   }).join('')+'</div>';
 }
+/* কাজ কখন শুরু ও কখন শেষ করলেন (state.times[id]={s:"HH:MM",e:"HH:MM"}) */
+function hhmm(d){return pad(d.getHours())+':'+pad(d.getMinutes());}
+function tmin(s){var v=hm(s);return v==null?null:v;}
+function spent(t){var a=tmin(t.s),b=tmin(t.e);if(a==null||b==null)return null;return (b-a+1440)%1440;}
+function btHtml(id,isToday){
+  var t=state.times[id]||{},ed=bt.edit===id,h='<div class="bt" data-bt="'+id+'">';
+  if(ed){
+    h+='<label class="bt-f">শুরু <input type="time" data-tt="s" data-id2="'+id+'" value="'+esc(t.s||'')+'"></label>'+
+       '<label class="bt-f">শেষ <input type="time" data-tt="e" data-id2="'+id+'" value="'+esc(t.e||'')+'"></label>'+
+       '<button class="btn sm" type="button" data-act="btok">ঠিক আছে</button>'+(t.s||t.e?'<button class="btn ghost sm" type="button" data-act="btclear" data-id="'+id+'">মুছুন</button>':'');
+  }else if(t.s&&t.e){
+    var m=spent(t);
+    h+='<span class="bt-t done">✓ '+fmt(tmin(t.s))+' থেকে '+fmt(tmin(t.e))+' · <b>'+dur(m)+'</b></span><button class="linkish" type="button" data-act="btedit" data-id="'+id+'">সময় বদলান</button>';
+  }else if(t.s){
+    var run=isToday?(nowMins()-tmin(t.s)+1440)%1440:null;
+    h+='<span class="bt-t run">▶ শুরু '+fmt(tmin(t.s))+(run!=null?' · চলছে <b class="bt-run" data-s="'+t.s+'">'+dur(run)+'</b>':'')+'</span>'+
+       '<button class="btn sm stop" type="button" data-act="btend" data-id="'+id+'">■ শেষ করলাম</button><button class="linkish" type="button" data-act="btedit" data-id="'+id+'">সময় বদলান</button>';
+  }else if(isToday){
+    h+='<button class="btn sm go" type="button" data-act="btstart" data-id="'+id+'">▶ শুরু করলাম</button><button class="linkish" type="button" data-act="btedit" data-id="'+id+'">সময় লিখুন</button>';
+  }else{
+    h+='<button class="linkish" type="button" data-act="btedit" data-id="'+id+'">শুরু ও শেষের সময় লিখুন</button>';
+  }
+  return h+'</div>';
+}
+var bt={edit:''};
+function repaintBt(id){
+  [].forEach.call(document.querySelectorAll('[data-bt="'+id+'"]'),function(el){
+    var n=Number((/^d(\d+)-/.exec(id)||[])[1]),isT=n?sameD(addD(parseD(state.start),n-1),new Date()):false;
+    el.outerHTML=btHtml(id,isT);
+  });
+}
+function markDone(id,on){
+  if(on)state.done[id]=1;else delete state.done[id];
+  [].forEach.call(document.querySelectorAll('input[data-id="'+id+'"]'),function(cb){cb.checked=on;var bl=cb.closest('.blk');if(bl)bl.classList.toggle('done',on);});
+  var m=/^d(\d+)-/.exec(id);
+  if(on&&m&&dayDone(Number(m[1]))===5){confetti();toast('মাশাআল্লাহ! দিন '+bn(m[1])+'-এর সব ব্লক শেষ।');}
+}
 function dayDone(n){var c=0;IDS.forEach(function(k){if(state.done['d'+n+'-'+k])c++;});return c;}
+/* একটি দিনে "শুরু/শেষ" অনুযায়ী আসলে কত মিনিট পড়েছেন */
+function dayStudyMin(n){var m=0;['A','B','C','D','E','F'].forEach(function(k){var t=state.times['d'+n+'-'+k];if(t){var x=spent(t);if(x)m+=x;}});return m;}
+function dayChipTxt(c){return bn(Math.round(c/5*100))+'% · '+bn(c)+'/'+bn(5);}
+/* প্ল্যান পাতার উপরের সারাংশ */
+function planSumHtml(){
+  var done=0,full=0,started=0,mins=0,mDays=0,cur=Math.min(30,Math.max(0,dayNum(new Date())));
+  for(var n=1;n<=30;n++){var c=dayDone(n);done+=c;if(c===5)full++;if(c>0)started++;var m=dayStudyMin(n);if(m){mins+=m;mDays++;}}
+  var pct=Math.round(done/150*100),target=cur*5,pace=target?Math.round(Math.min(done,target)/target*100):0;
+  var tc=cur>=1?dayDone(cur):0,tm=cur>=1?dayStudyMin(cur):0;
+  return '<div class="psum-top"><div class="psum-big"><b>'+bn(pct)+'%</b><span>৩০ দিনের মোট কাজ সম্পন্ন</span></div>'+
+    '<div class="track psum-bar"><i style="width:'+pct+'%"></i></div><p class="note">'+bn(done)+' / ১৫০টি পড়ার ব্লক শেষ</p></div>'+
+    '<div class="psum-grid">'+
+    '<div><b>'+(cur>=1&&cur<=30?bn(Math.round(tc/5*100))+'%':'–')+'</b><span>আজ সম্পন্ন ('+bn(tc)+'/৫)</span></div>'+
+    '<div><b>'+(target?bn(pace)+'%':'–')+'</b><span>আজ পর্যন্ত লক্ষ্যের কতটা ('+bn(Math.min(done,target))+'/'+bn(target)+')</span></div>'+
+    '<div><b>'+bn(full)+'</b><span>দিন পুরো শেষ (৫/৫)</span></div>'+
+    '<div><b>'+bn(started)+'</b><span>দিন কাজ শুরু হয়েছে</span></div>'+
+    '<div><b>'+(mins?dur(mins):'–')+'</b><span>মোট পড়ার সময় (শুরু-শেষ অনুযায়ী)</span></div>'+
+    '<div><b>'+(tm?dur(tm):mDays?dur(Math.round(mins/mDays)):'–')+'</b><span>'+(tm?'আজ পড়েছেন':'দিনে গড় পড়া')+'</span></div>'+
+    '</div>';
+}
 function totalDone(){
   var c=0;PRE.forEach(function(p){if(state.done[p[0]])c++;});
   for(var n=1;n<=30;n++)c+=dayDone(n);
@@ -194,8 +251,10 @@ function refreshStats(){
   if(rg){var pct=Math.round(totalDone()/TOTAL*100),c=2*Math.PI*24;rg.querySelector('.fg').setAttribute('stroke-dashoffset',(c*(1-pct/100)).toFixed(2));rg.querySelector('text').textContent=bn(pct)+'%';}
   for(var i=1;i<=30;i++){
     var chip=document.getElementById('chip'+i);
-    if(chip){var c2=dayDone(i);chip.textContent=bn(c2)+'/'+bn(5);chip.classList.toggle('full',c2===5);}
+    if(chip){var c2=dayDone(i);chip.textContent=dayChipTxt(c2);chip.classList.toggle('full',c2===5);}
+    var dt=document.getElementById('dtm'+i);if(dt){var dm=dayStudyMin(i);dt.hidden=!dm;dt.textContent='⏱ '+dur(dm);}
   }
+  var ps=document.getElementById('planSum');if(ps)ps.innerHTML=planSumHtml();
   var pc=document.getElementById('preCount');
   if(pc){var k=0;PRE.forEach(function(p){if(state.done[p[0]])k++;});pc.textContent=bn(k)+'/'+bn(PRE.length);}
   for(var j=1;j<=30;j++){var mb=document.getElementById('mini'+j);if(mb)mb.style.width=(dayDone(j)/5*100)+'%';}
@@ -284,6 +343,7 @@ function vToday(){
 /* ---------- ভিউ: প্ল্যান ---------- */
 function vPlan(){
   var today=new Date(),h='<h1 class="page-title">৩০ দিনের প্ল্যান</h1><p class="page-sub">প্রতিটি ব্লকের সময় নামাজের সঙ্গে বাঁধা। শুরুর তারিখ, শহর বা নিজের নামাজের সময় বদলালে ব্লকগুলো নিজে থেকে সরে যায়।</p>';
+  h+='<section class="card psum" id="planSum" aria-label="অগ্রগতির সারাংশ">'+planSumHtml()+'</section>';
   h+='<div class="card row"><div class="field"><label for="startDate">প্রস্তুতি শুরুর তারিখ</label><input type="date" id="startDate" value="'+state.start+'"></div>'+
      '<div class="field"><label for="city">নামাজের সময়ের শহর</label><select id="city">'+
      [['0','ঢাকা ও আশপাশ'],['-5','চট্টগ্রাম (−৫ মি)'],['-6','সিলেট (−৬ মি)'],['3','খুলনা (+৩ মি)'],['7','রাজশাহী (+৭ মি)'],['8','রংপুর (+৮ মি)'],['1','বরিশাল (+১ মি)']].map(function(o){return '<option value="'+o[0]+'"'+(state.city===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+
@@ -299,7 +359,7 @@ function vPlan(){
       var di=dayItems(n),d=D[n],isT=sameD(di.date,today),c=dayDone(n),past=n<cur;
       h+='<details class="day'+(isT?' today':'')+(past?' past':'')+'" id="day'+n+'" data-n="'+n+'"'+((cur>=1&&cur<=30?n===cur:n===1)?' open':'')+'><summary><span class="dn">দিন '+bn(n)+'</span><span class="dd">'+dateLabel(di.date)+'</span>'+
         '<span class="mini" aria-hidden="true"><i id="mini'+n+'" style="width:'+(c/5*100)+'%"></i></span>'+
-        '<span class="chip'+(c===5?' full':'')+'" id="chip'+n+'">'+bn(c)+'/'+bn(5)+'</span>'+(di.fri?'<span class="chip gold">জুমুআ</span>':'')+(d.t?'<span class="chip gold">মডেল টেস্ট</span>':'')+(isT?'<span class="chip today">আজ</span>':'')+'</summary>'+timelineHtml(n)+'</details>';
+        '<span class="chip'+(c===5?' full':'')+'" id="chip'+n+'">'+dayChipTxt(c)+'</span>'+'<span class="chip tm" id="dtm'+n+'"'+(dayStudyMin(n)?'':' hidden')+'>⏱ '+dur(dayStudyMin(n))+'</span>'+(di.fri?'<span class="chip gold">জুমুআ</span>':'')+(d.t?'<span class="chip gold">মডেল টেস্ট</span>':'')+(isT?'<span class="chip today">আজ</span>':'')+'</summary>'+timelineHtml(n)+'</details>';
     }
     h+='</section>';
   });
@@ -678,6 +738,23 @@ function refreshNow(){
 }
 
 /* ---------- ইভেন্ট ---------- */
+/* কাজের শুরু/শেষ বোতাম */
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-act^="bt"]');if(!b)return;
+  var a=b.dataset.act,id=b.dataset.id||bt.edit,now=hhmm(new Date());
+  if(a==='btstart'){state.times[id]={s:now};save();repaintBt(id);toast('শুরু: '+fmt(hm(now))+'। শেষ হলে "শেষ করলাম" চাপুন।');}
+  else if(a==='btend'){var t=state.times[id]||{};t.e=now;if(!t.s)t.s=now;state.times[id]=t;markDone(id,true);save();refreshStats();repaintBt(id);toast('শেষ! মোট '+dur(spent(t))+' পড়েছেন।');}
+  else if(a==='btedit'){var prev=bt.edit;bt.edit=id;if(prev&&prev!==id)repaintBt(prev);repaintBt(id);var f=document.querySelector('[data-bt="'+id+'"] input');if(f)f.focus();}
+  else if(a==='btok'){var t2=state.times[id];bt.edit='';if(t2&&t2.s&&t2.e&&!state.done[id])markDone(id,true);save();refreshStats();repaintBt(id);}
+  else if(a==='btclear'){delete state.times[id];bt.edit='';save();refreshStats();repaintBt(id);toast('সময় মুছে ফেলা হয়েছে (টিক আগের মতোই আছে)।');}
+});
+document.addEventListener('change',function(e){
+  var t=e.target;if(!t.dataset||!t.dataset.tt)return;
+  var id=t.dataset.id2,x=state.times[id]||{};
+  if(t.value)x[t.dataset.tt]=t.value;else delete x[t.dataset.tt];
+  if(x.s||x.e)state.times[id]=x;else delete state.times[id];
+  save();refreshStats();
+});
 document.addEventListener('change',function(e){
   var t=e.target;
   if(t.matches('input[type=checkbox][data-id]')){
@@ -1067,7 +1144,8 @@ document.addEventListener('keydown',function(e){
 window.addEventListener('beforeunload',function(e){if(tm.running){e.preventDefault();e.returnValue='';}});
 
 /* প্রতি আধা মিনিটে পরের নামাজ ও "এখন" হালনাগাদ */
-setInterval(function(){var e=document.getElementById('nextP');if(e)e.innerHTML=nextHtml();refreshNow();},30000);
+setInterval(function(){var e=document.getElementById('nextP');if(e)e.innerHTML=nextHtml();refreshNow();
+  [].forEach.call(document.querySelectorAll('.bt-run'),function(r){r.textContent=dur((nowMins()-hm(r.dataset.s)+1440)%1440);});},30000);
 if(window.matchMedia){var mq=matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',applyTheme);}
 
 /* অফলাইনে চালানো ও ফোনে ইনস্টল (শুধু http/https এ কাজ করে, ফাইল থেকে খুললে নয়) */
@@ -1089,7 +1167,7 @@ document.getElementById('bellBtn').addEventListener('click',function(e){if(locat
    তাই দুই ডিভাইসে আলাদা কাজ করলে কোনোটিই হারায় না। থিম ও রিমাইন্ডারের সেটিং প্রতিটি ডিভাইসে আলাদা থাকে। */
 var CFG=window.SYNC_CONFIG||{};
 var AUTH_KEY='army-prep-auth',SYNC_KEY='army-prep-sync';
-var SYNC_MAPS=['done','topics','focus','viva','cards.srs','cards.log'];
+var SYNC_MAPS=['done','times','topics','focus','viva','cards.srs','cards.log'];
 var SYNC_SCAL=['start','city','myTimes','cards.daily','cards.custom'];
 var S={snap:{},ts:{},dirty:false,lastOk:0},auth=null,sy={busy:false,again:false,st:'off',msg:'',t:0,poll:0};
 function syncReady(){return !!(CFG.apiKey&&CFG.projectId);}
