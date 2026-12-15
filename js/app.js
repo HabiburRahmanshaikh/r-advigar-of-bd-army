@@ -31,9 +31,9 @@ function merge(s){
   migrateCards();
   if(s.notify&&typeof s.notify==='object')Object.keys(state.notify).forEach(function(k){if(k in s.notify)state.notify[k]=s.notify[k];});
 }
-var dotT=0;
+var dotT=0,syncHook=null;
 function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(state));}
+  try{localStorage.setItem(KEY,JSON.stringify(state));if(syncHook)syncHook();}
   catch(e){toast('সংরক্ষণ করা যায়নি। ব্রাউজারের স্টোরেজ বন্ধ থাকতে পারে।');return;}
   var d=document.getElementById('saveDot');
   if(d){d.classList.add('on');clearTimeout(dotT);dotT=setTimeout(function(){d.classList.remove('on');},900);}
@@ -161,7 +161,11 @@ function topicStats(){
   SYLLABUS.forEach(function(g,gi){g.items.forEach(function(_,i){max+=3;sum+=Number(state.topics[gi+'-'+i])||0;});});
   return {sum:sum,max:max,pct:max?Math.round(sum/max*100):0};
 }
-function focusToday(){return Number(state.focus[ymd(new Date())])||0;}
+/* প্রতিটি ডিভাইস নিজের ঘরে গোনে (তারিখ@ডিভাইস), দেখানোর সময় সব ডিভাইসের যোগফল; তাই দুই জায়গার গণনা একে অপরকে মুছে না */
+var DEV=(function(){try{var d=localStorage.getItem('army-prep-dev');if(!d){d=Math.random().toString(36).slice(2,8);localStorage.setItem('army-prep-dev',d);}return d;}catch(e){return 'x';}})();
+function sumDay(map,day,field){var t=0;Object.keys(map||{}).forEach(function(k){if(k===day||k.indexOf(day+'@')===0){var v=map[k];t+=field?Number(v&&v[field])||0:Number(v)||0;}});return t;}
+function focusOn(day){return sumDay(state.focus,day);}
+function focusToday(){return focusOn(ymd(new Date()));}
 function deadlineLeft(){return Math.ceil((new Date(2027,0,8)-midnight(new Date()))/86400000);}
 
 /* ---------- ছোট UI অংশ ---------- */
@@ -235,7 +239,7 @@ function quoteHtml(){
   var q=QUOTES[i];return '<figure class="quote"><blockquote>'+q[0]+'</blockquote><figcaption>'+q[1]+'</figcaption></figure>';
 }
 function cardsMiniHtml(){
-  var L=dayLog(),lim=Number(state.cards.daily)||30,t=today(),due=0;
+  var L=dayTotal(),lim=Number(state.cards.daily)||30,t=today(),due=0;
   allCards().forEach(function(c){var r=rec(c);if(r&&r.due<=t)due++;});
   var newLeft=lim>=999?0:Math.max(0,lim-L.nw);
   return '<a class="card mini-cards" href="#cards"><span class="si">'+svgI('i-cards')+'</span><div style="flex:1;min-width:0"><div class="t">আজকের ফ্ল্যাশকার্ড</div><div class="s">ঝালাই বাকি '+bn(due)+'টি · নতুন বাকি '+(lim>=999?'সীমা নেই':bn(newLeft)+'টি')+'</div><div class="mc-row"><span class="chip">জানা ছিল '+bn(L.knew)+'</span><span class="chip gold">নতুন শিখেছি '+bn(L.learned)+'</span></div></div><span class="btn sm">শুরু করুন</span></a>';
@@ -367,7 +371,9 @@ function allCards(){
 function ckey(c){return c.deck+'|'+c.q;}
 function today(){return ymd(new Date());}
 function rec(c){return state.cards.srs[ckey(c)];}
-function dayLog(){var k=today();if(!state.cards.log[k])state.cards.log[k]={knew:0,learned:0,again:0,rev:0,nw:0};return state.cards.log[k];}
+function dayLog(){var k=today()+'@'+DEV;if(!state.cards.log[k])state.cards.log[k]={knew:0,learned:0,again:0,rev:0,nw:0};return state.cards.log[k];}
+/* আজকের মোট হিসাব (সব ডিভাইস মিলিয়ে) */
+function dayTotal(){var d=today(),o={};['knew','learned','again','rev','nw'].forEach(function(f){o[f]=sumDay(state.cards.log,d,f);});return o;}
 function isKnown(c){var r=rec(c);return !!(r&&r.st!=='learning');}
 function deckHue(d){var i=DECKS.indexOf(d);return i<0?150:Math.round((i*360/Math.max(1,DECKS.length-1)+150)%360);}
 /* পুরোনো "জানি" চিহ্নগুলো নতুন পদ্ধতিতে আনা */
@@ -391,7 +397,7 @@ function interleave(list){
   return out;
 }
 function deckList(){return allCards().filter(function(c){return fc.deck==='সব'||c.deck===fc.deck;});}
-function newQuota(){var lim=Number(state.cards.daily)||30;return lim>=999?99999:Math.max(0,lim-dayLog().nw)+fc.extra;}
+function newQuota(){var lim=Number(state.cards.daily)||30;return lim>=999?99999:Math.max(0,lim-dayTotal().nw)+fc.extra;}
 function buildDaily(){
   var t=today(),list=deckList();
   var due=list.filter(function(c){var r=rec(c);return r&&r.due<=t;});
@@ -453,7 +459,7 @@ function vCards(){
   return h;
 }
 function fcStatsHtml(){
-  var s=deckStats(),L=dayLog(),T=Math.max(1,s.total);
+  var s=deckStats(),L=dayTotal(),T=Math.max(1,s.total);
   function seg(n,cls){return n?'<i class="'+cls+'" style="width:'+(n/T*100)+'%"></i>':'';}
   return '<div class="fc-today">'+
     '<div class="ft knew"><b>'+bn(L.knew)+'</b><span>জানা ছিল</span></div>'+
@@ -465,7 +471,7 @@ function fcStatsHtml(){
    '<div class="legend"><span><i class="dot s-knew"></i>জানা ছিল '+bn(s.knew)+'</span><span><i class="dot s-learned"></i>নতুন শিখেছি '+bn(s.learned)+'</span><span><i class="dot s-learning"></i>শিখছি '+bn(s.learning)+'</span><span><i class="dot s-new"></i>এখনো দেখা হয়নি '+bn(s.nw)+'</span><span>পাকা (১৬+ দিনের বিরতি) '+bn(s.master)+'</span></div>';
 }
 function doneHtml(){
-  var s=fc.sess,L=dayLog(),st=deckStats();
+  var s=fc.sess,L=dayTotal(),st=deckStats();
   return '<div class="card done-card"><div class="done-ic">✓</div><h2>আজকের সেট শেষ, মাশাআল্লাহ!</h2>'+
     '<p class="note">এই বসায়: জানা ছিল '+bn(s.knew)+', নতুন শিখেছি '+bn(s.learned)+', ঝালাই '+bn(s.rev)+'। আজ মোট নতুন কার্ড দেখেছেন '+bn(L.nw)+'টি।</p>'+
     '<p class="note">'+(st.nw?'এই ডেকে আরো '+bn(st.nw)+'টি নতুন কার্ড বাকি। কাল নতুনগুলো আসবে।':'এই ডেকের সব কার্ড অন্তত একবার দেখা হয়েছে।')+'</p>'+
@@ -519,7 +525,7 @@ function clock(sec){
 }
 function addFocus(minutes){
   if(minutes<1)return;
-  var k=ymd(new Date());state.focus[k]=(Number(state.focus[k])||0)+minutes;save();refreshStats();paintFocusLog();
+  var k=ymd(new Date())+'@'+DEV;state.focus[k]=(Number(state.focus[k])||0)+minutes;save();refreshStats();paintFocusLog();
 }
 function beep(){
   try{
@@ -541,7 +547,7 @@ function paintTimer(){
 function paintFocusLog(){
   var e=document.getElementById('focusLog');if(!e)return;
   var tot7=0,vals=[],mx=30;
-  for(var i=6;i>=0;i--){var d=addD(new Date(),-i),v=Number(state.focus[ymd(d)])||0;tot7+=v;vals.push([d,v,i===0]);if(v>mx)mx=v;}
+  for(var i=6;i>=0;i--){var d=addD(new Date(),-i),v=focusOn(ymd(d));tot7+=v;vals.push([d,v,i===0]);if(v>mx)mx=v;}
   var rows=vals.map(function(x){return '<div class="b'+(x[2]?' td':'')+'"><b>'+bn(x[1])+'</b><i style="height:'+Math.round(x[1]/mx*80)+'px"></i><span>'+WDAYS[x[0].getDay()].slice(0,3)+'</span></div>';}).join('');
   e.innerHTML='<p style="margin:0">আজ <b>'+bn(focusToday())+'</b> মিনিট, গত ৭ দিনে মোট <b>'+bn(tot7)+'</b> মিনিট ('+dur(tot7)+')।</p><div class="bars" role="img" aria-label="গত ৭ দিনের ফোকাস মিনিট">'+rows+'</div>';
 }
@@ -1076,4 +1082,229 @@ route();
 checkReminders();
 paintBell();
 document.getElementById('bellBtn').addEventListener('click',function(e){if(location.hash==='#remind'){e.preventDefault();var r=document.getElementById('remind');if(r)r.scrollIntoView({behavior:'smooth',block:'start'});}});
+
+/* ================= ক্লাউড সিঙ্ক (Firebase, ইমেইল লগইন) =================
+   ওয়েব ও অ্যাপ একই অ্যাকাউন্টে লগইন করলে তথ্য দুই জায়গায় মিলে যায়।
+   প্রতিটি টিক, কার্ড, দিনের হিসাব আলাদাভাবে সময়সহ রাখা হয়; মেলানোর সময় যেটি পরে বদলেছে সেটি থাকে,
+   তাই দুই ডিভাইসে আলাদা কাজ করলে কোনোটিই হারায় না। থিম ও রিমাইন্ডারের সেটিং প্রতিটি ডিভাইসে আলাদা থাকে। */
+var CFG=window.SYNC_CONFIG||{};
+var AUTH_KEY='army-prep-auth',SYNC_KEY='army-prep-sync';
+var SYNC_MAPS=['done','topics','focus','viva','cards.srs','cards.log'];
+var SYNC_SCAL=['start','city','myTimes','cards.daily','cards.custom'];
+var S={snap:{},ts:{},dirty:false,lastOk:0},auth=null,sy={busy:false,again:false,st:'off',msg:'',t:0,poll:0};
+function syncReady(){return !!(CFG.apiKey&&CFG.projectId);}
+function loadJ(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
+function saveJ(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function getP(p){return p.split('.').reduce(function(o,k){return o==null?o:o[k];},state);}
+function setP(p,v){var ks=p.split('.'),o=state;for(var i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=v;}
+/* সিঙ্কযোগ্য তথ্যকে "পথ: মান" তালিকায় ভাঙা */
+function flat(){
+  var f={};
+  SYNC_SCAL.forEach(function(p){var v=getP(p);if(v!==undefined)f[p]=JSON.stringify(v);});
+  SYNC_MAPS.forEach(function(p){var m=getP(p)||{};Object.keys(m).forEach(function(k){f[p+'\n'+k]=JSON.stringify(m[k]);});});
+  return f;
+}
+function putPath(p,json){
+  var i=p.indexOf('\n');
+  if(i<0){setP(p,JSON.parse(json));return;}
+  var m=getP(p.slice(0,i));if(m)m[p.slice(i+1)]=JSON.parse(json);
+}
+function dropPath(p){var i=p.indexOf('\n');if(i<0)return;var m=getP(p.slice(0,i));if(m)delete m[p.slice(i+1)];}
+/* কোন কোন জিনিস বদলেছে তা সময়সহ চিহ্নিত করা */
+function stamp(){
+  var f=flat(),now=Date.now(),ch=false;
+  Object.keys(f).forEach(function(p){if(S.snap[p]!==f[p]){S.ts[p]=now;ch=true;}});
+  Object.keys(S.snap).forEach(function(p){if(!(p in f)){S.ts[p]=now;ch=true;}});
+  S.snap=f;if(ch)S.dirty=true;saveJ(SYNC_KEY,S);
+  return ch;
+}
+/* ক্লাউডের তথ্য স্থানীয় তথ্যের সঙ্গে মেলানো; স্থানীয় কিছু বদলালে true */
+function mergeRemote(R){
+  var f=flat(),chg=false,seen={};
+  var rv=R&&R.v||{},rt=R&&R.t||{};
+  [f,S.ts,rv,rt].forEach(function(o){Object.keys(o).forEach(function(p){seen[p]=1;});});
+  Object.keys(seen).forEach(function(p){
+    var lt=S.ts[p]||0,r=rt[p]||0;
+    var remoteWins=r>lt||(r===lt&&r>0&&(rv[p]!==f[p]));
+    if(!remoteWins)return;
+    if(p in rv){if(f[p]!==rv[p]){putPath(p,rv[p]);chg=true;}}
+    else if(p in f){dropPath(p);chg=true;}
+    S.ts[p]=r;
+  });
+  return chg;
+}
+function payload(){return JSON.stringify({v:flat(),t:S.ts});}
+
+/* নেটওয়ার্ক: অ্যাপে ফোনের নিজস্ব সংযোগ, ওয়েবে fetch */
+var httpCbs={},httpSeq=0;
+window.__httpDone=function(id,status,text){var cb=httpCbs[id];delete httpCbs[id];if(cb)cb({status:status,text:text});};
+function net(method,url,headers,body){
+  if(APP&&APP.http){
+    return new Promise(function(res){var id=++httpSeq;httpCbs[id]=res;
+      try{APP.http(id,method,url,JSON.stringify(headers||{}),body==null?'':body);}catch(e){delete httpCbs[id];res({status:0,text:''});}});
+  }
+  return fetch(url,{method:method,headers:headers||{},body:body==null?undefined:body,cache:'no-store'})
+    .then(function(r){return r.text().then(function(t){return {status:r.status,text:t};});},function(){return {status:0,text:''};});
+}
+function jparse(t){try{return JSON.parse(t);}catch(e){return null;}}
+var AUTH_BASE=CFG.authBase||'https://identitytoolkit.googleapis.com/v1';
+var TOKEN_BASE=CFG.tokenBase||'https://securetoken.googleapis.com/v1';
+var FS_BASE=CFG.fsBase||'https://firestore.googleapis.com/v1';
+var AUTH_ERR={EMAIL_EXISTS:'এই ইমেইলে আগেই অ্যাকাউন্ট আছে। "লগইন" চাপুন।',EMAIL_NOT_FOUND:'এই ইমেইলে কোনো অ্যাকাউন্ট নেই। আগে "নতুন অ্যাকাউন্ট" খুলুন।',
+  INVALID_PASSWORD:'পাসওয়ার্ড ঠিক হয়নি।',INVALID_LOGIN_CREDENTIALS:'ইমেইল বা পাসওয়ার্ড ঠিক হয়নি।',INVALID_EMAIL:'ইমেইল ঠিকানাটি সঠিক নয়।',
+  WEAK_PASSWORD:'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।',MISSING_PASSWORD:'পাসওয়ার্ড দিন।',TOO_MANY_ATTEMPTS_TRY_LATER:'অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
+  USER_DISABLED:'এই অ্যাকাউন্ট বন্ধ করা আছে।',OPERATION_NOT_ALLOWED:'Firebase-এ Email/Password লগইন চালু করা হয়নি।'};
+function authErr(r){
+  if(!r||r.status===0)return 'ইন্টারনেট সংযোগ পাওয়া যায়নি।';
+  var j=jparse(r.text),code=j&&j.error&&j.error.message||'';code=String(code).split(' ')[0].split(':')[0];
+  return AUTH_ERR[code]||('সমস্যা হয়েছে ('+(code||r.status)+')।');
+}
+function authCall(path,body){
+  return net('POST',AUTH_BASE+'/'+path+'?key='+encodeURIComponent(CFG.apiKey),{'Content-Type':'application/json'},JSON.stringify(body));
+}
+function setAuth(j,email){
+  auth={email:email,uid:j.localId||j.user_id,idToken:j.idToken||j.id_token,refresh:j.refreshToken||j.refresh_token,exp:Date.now()+((Number(j.expiresIn||j.expires_in)||3600)-120)*1000};
+  saveJ(AUTH_KEY,auth);
+}
+function ensureToken(){
+  if(!auth)return Promise.reject('nologin');
+  if(Date.now()<auth.exp)return Promise.resolve(auth.idToken);
+  return net('POST',TOKEN_BASE+'/token?key='+encodeURIComponent(CFG.apiKey),{'Content-Type':'application/x-www-form-urlencoded'},
+    'grant_type=refresh_token&refresh_token='+encodeURIComponent(auth.refresh)).then(function(r){
+    if(r.status===200){var j=jparse(r.text);if(j){setAuth(j,auth.email);return auth.idToken;}}
+    if(r.status===400||r.status===401||r.status===403){var e=new Error('relogin');e.relogin=true;throw e;}
+    throw new Error('net');
+  });
+}
+function docUrl(){return FS_BASE+'/projects/'+encodeURIComponent(CFG.projectId)+'/databases/(default)/documents/users/'+encodeURIComponent(auth.uid);}
+function getDoc(tok){
+  return net('GET',docUrl(),{Authorization:'Bearer '+tok}).then(function(r){
+    if(r.status===404)return null;
+    if(r.status!==200){var e=new Error('get '+r.status);e.status=r.status;throw e;}
+    var j=jparse(r.text);
+    return {blob:j&&j.fields&&j.fields.blob&&j.fields.blob.stringValue||'',time:j&&j.updateTime||''};
+  });
+}
+function putDoc(tok,blob,prevTime){
+  var q='?updateMask.fieldPaths=blob&updateMask.fieldPaths=updated&'+(prevTime?'currentDocument.updateTime='+encodeURIComponent(prevTime):'currentDocument.exists=false');
+  return net('PATCH',docUrl()+q,{Authorization:'Bearer '+tok,'Content-Type':'application/json'},
+    JSON.stringify({fields:{blob:{stringValue:blob},updated:{integerValue:String(Date.now())}}})).then(function(r){
+    if(r.status===200)return true;
+    if(r.status===400||r.status===409||r.status===412){var j=jparse(r.text),st=j&&j.error&&j.error.status||'';
+      if(st==='FAILED_PRECONDITION'||st==='ALREADY_EXISTS'||st==='ABORTED'||r.status===409||r.status===412)return false;}
+    var e=new Error('put '+r.status);e.status=r.status;throw e;
+  });
+}
+/* সিঙ্কের এক চক্র: ক্লাউড থেকে আনা, মেলানো, দরকার হলে পাঠানো */
+function syncNow(tries){
+  if(!syncReady()||!auth)return Promise.resolve();
+  if(sy.busy){sy.again=true;return Promise.resolve();}
+  sy.busy=true;setSync('busy');tries=tries||0;
+  var tok;
+  return ensureToken().then(function(t){tok=t;return getDoc(tok);}).then(function(doc){
+    var R=doc&&doc.blob?jparse(doc.blob):null;
+    if(R&&mergeRemote(R)){S.snap=flat();saveJ(SYNC_KEY,S);save();afterRemote();}
+    var out=payload();
+    if(doc&&doc.blob===out)return true;
+    return putDoc(tok,out,doc?doc.time:null);
+  }).then(function(ok){
+    sy.busy=false;
+    if(ok===false&&tries<3)return syncNow(tries+1);
+    S.dirty=false;S.lastOk=Date.now();saveJ(SYNC_KEY,S);setSync('ok');
+    if(sy.again){sy.again=false;return syncNow();}
+  }).catch(function(e){
+    sy.busy=false;
+    if(e&&e.relogin){logout(true);setSync('off','লগইনের মেয়াদ শেষ। আবার লগইন করুন।');return;}
+    if(e&&(e.status===403||e.status===401))setSync('err','ক্লাউডে লেখার অনুমতি নেই। Firestore-এর নিয়ম ঠিক আছে কিনা দেখুন।');
+    else if(e&&e.status===404)setSync('err','Firestore ডেটাবেস খোলা হয়নি।');
+    else setSync(navigator.onLine===false?'offline':'err',navigator.onLine===false?'অফলাইন। নেট এলে নিজে থেকে সিঙ্ক হবে।':'সিঙ্ক হয়নি, একটু পরে আবার চেষ্টা হবে।');
+  });
+}
+/* ক্লাউড থেকে নতুন তথ্য এলে পাতা হালনাগাদ (কার্ড চলার মাঝে কার্ড না সরিয়ে) */
+function afterRemote(){
+  if(view==='cards'){var s=document.getElementById('fcStats');if(s)s.innerHTML=fcStatsHtml();}
+  else{var y=window.scrollY;render(true);window.scrollTo(0,y);}
+  refreshStats();syncAlarms();
+}
+function scheduleSync(){clearTimeout(sy.t);sy.t=setTimeout(function(){syncNow();},2500);}
+function setSync(st,msg){sy.st=st;sy.msg=msg||'';paintSyncBtn();var d=document.getElementById('syncDlg');if(d&&d.open)paintSyncDlg();}
+function paintSyncBtn(){
+  var b=document.getElementById('syncBtn');if(!b)return;
+  var st=!syncReady()||!auth?'off':sy.st;
+  b.dataset.st=st;
+  var lab={off:'সিঙ্ক বন্ধ: লগইন করুন',busy:'সিঙ্ক হচ্ছে…',ok:'সিঙ্ক হয়েছে',err:'সিঙ্কে সমস্যা',offline:'অফলাইন'}[st]||'সিঙ্ক';
+  b.setAttribute('aria-label',lab);b.title=lab;
+}
+function ago(t){if(!t)return 'এখনো হয়নি';var m=Math.round((Date.now()-t)/60000);return m<1?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে';}
+function paintSyncDlg(){
+  var d=document.getElementById('syncBody');if(!d)return;
+  var h;
+  if(!syncReady()){
+    h='<p>সিঙ্ক এখনো চালু হয়নি। Firebase প্রজেক্টের <b>apiKey</b> ও <b>projectId</b> <code>js/sync-config.js</code> ফাইলে বসালে চালু হবে।</p>';
+  }else if(!auth){
+    h='<p class="note">ওয়েব ও অ্যাপে একই ইমেইল ও পাসওয়ার্ডে লগইন করুন। তাহলে একটিতে যা করবেন, অন্যটিতেও দেখা যাবে।</p>'+
+      '<form id="syncForm" autocomplete="on"><div class="field"><label for="syEmail">ইমেইল</label><input id="syEmail" type="email" autocomplete="email" required></div>'+
+      '<div class="field" style="margin-top:8px"><label for="syPass">পাসওয়ার্ড (অন্তত ৬ অক্ষর)</label><input id="syPass" type="password" autocomplete="current-password" minlength="6"></div>'+
+      '<p class="note sy-msg" id="syMsg" role="status">'+esc(sy.msg)+'</p>'+
+      '<div class="row"><button class="btn" type="submit" data-sy="in">লগইন</button><button class="btn ghost" type="button" data-sy="up">নতুন অ্যাকাউন্ট খুলুন</button></div>'+
+      '<button class="linkish" type="button" data-sy="reset">পাসওয়ার্ড ভুলে গেছি</button></form>';
+  }else{
+    var st={busy:'সিঙ্ক হচ্ছে…',ok:'সিঙ্ক ঠিক আছে',err:'সমস্যা',offline:'অফলাইন',off:'বন্ধ'}[sy.st]||'';
+    h='<p>লগইন করা আছে: <b>'+esc(auth.email)+'</b></p>'+
+      '<p class="note">অবস্থা: <b>'+st+'</b> · শেষ সিঙ্ক: '+ago(S.lastOk)+'</p>'+(sy.msg?'<p class="warnbox">'+esc(sy.msg)+'</p>':'')+
+      '<p class="note">টিক, কার্ডের হিসাব, ফোকাস সময়, ভাইভা, সিলেবাস, শুরুর তারিখ ও নামাজের সময় দুই জায়গায় মিলে যায়। থিম ও রিমাইন্ডার প্রতিটি ডিভাইসে আলাদা।</p>'+
+      '<div class="row"><button class="btn" type="button" data-sy="now">এখনই সিঙ্ক করুন</button><button class="btn ghost" type="button" data-sy="out">লগআউট</button></div>';
+  }
+  d.innerHTML=h;
+}
+function logout(keepMsg){auth=null;saveJ(AUTH_KEY,null);S={snap:flat(),ts:{},dirty:false,lastOk:0};saveJ(SYNC_KEY,S);if(!keepMsg)setSync('off');else paintSyncBtn();}
+function doAuth(kind){
+  var em=(document.getElementById('syEmail')||{}).value||'',pw=(document.getElementById('syPass')||{}).value||'';
+  var msg=document.getElementById('syMsg');em=em.trim();
+  if(!em){if(msg)msg.textContent='ইমেইল দিন।';return;}
+  if(kind==='reset'){
+    if(msg)msg.textContent='পাঠানো হচ্ছে…';
+    authCall('accounts:sendOobCode',{requestType:'PASSWORD_RESET',email:em}).then(function(r){
+      if(msg)msg.textContent=r.status===200?'পাসওয়ার্ড বদলের লিংক ইমেইলে পাঠানো হয়েছে।':authErr(r);});
+    return;
+  }
+  if(pw.length<6){if(msg)msg.textContent='পাসওয়ার্ড অন্তত ৬ অক্ষরের দিন।';return;}
+  if(msg)msg.textContent=kind==='up'?'অ্যাকাউন্ট খোলা হচ্ছে…':'লগইন হচ্ছে…';
+  [].forEach.call(document.querySelectorAll('#syncForm button'),function(b){b.disabled=true;});
+  authCall(kind==='up'?'accounts:signUp':'accounts:signInWithPassword',{email:em,password:pw,returnSecureToken:true}).then(function(r){
+    var j=r.status===200?jparse(r.text):null;
+    if(!j||!j.idToken){sy.msg=authErr(r);paintSyncDlg();var e2=document.getElementById('syEmail');if(e2)e2.value=em;return;}
+    setAuth(j,em);
+    /* এই ডিভাইসের এখনকার তথ্যকে পুরোনো ধরা হয় (সময় ১): ক্লাউডে একই জিনিস থাকলে ক্লাউডের মান থাকবে, বাকি সব যোগ হবে */
+    var f=flat();S={snap:f,ts:{},dirty:true,lastOk:0};Object.keys(f).forEach(function(p){S.ts[p]=1;});saveJ(SYNC_KEY,S);
+    sy.msg='';paintSyncDlg();paintSyncBtn();
+    toast(kind==='up'?'অ্যাকাউন্ট খোলা হয়েছে, সিঙ্ক শুরু হলো।':'লগইন হয়েছে, সিঙ্ক শুরু হলো।');
+    syncNow();
+  });
+}
+function syncInit(){
+  auth=syncReady()?loadJ(AUTH_KEY):null;
+  var s=loadJ(SYNC_KEY);if(s&&s.snap&&s.ts)S=s;
+  if(auth)stamp();else S.snap=flat();
+  syncHook=function(){if(!auth)return;if(stamp())scheduleSync();};
+  var b=document.getElementById('syncBtn'),dlg=document.getElementById('syncDlg');
+  if(b&&dlg){
+    b.addEventListener('click',function(){sy.msg=sy.st==='err'||sy.st==='offline'?sy.msg:'';paintSyncDlg();if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');});
+    dlg.addEventListener('click',function(e){
+      if(e.target===dlg||e.target.closest('[data-sy="close"]')){dlg.close();return;}
+      var t=e.target.closest('[data-sy]');if(!t)return;var k=t.dataset.sy;
+      if(k==='up'||k==='reset')doAuth(k);
+      else if(k==='now'){syncNow();}
+      else if(k==='out'){logout();paintSyncDlg();toast('লগআউট হয়েছে। এই ডিভাইসের তথ্য থেকে গেছে।');}
+    });
+    dlg.addEventListener('submit',function(e){if(e.target.id==='syncForm'){e.preventDefault();doAuth('in');}});
+  }
+  paintSyncBtn();
+  if(auth){setSync('busy');syncNow();}
+  /* অন্য ডিভাইসের বদল আনতে: পাতা খোলা থাকলে প্রতি ২০ সেকেন্ডে, আর পাতায় ফিরলে সঙ্গে সঙ্গে */
+  setInterval(function(){if(auth&&!document.hidden)syncNow();},20000);
+  document.addEventListener('visibilitychange',function(){if(auth&&!document.hidden)syncNow();});
+  window.addEventListener('online',function(){if(auth)syncNow();});
+}
+syncInit();
 })();

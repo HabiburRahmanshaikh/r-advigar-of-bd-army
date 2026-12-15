@@ -493,3 +493,19 @@ details.bk[open] summary::before{transform:rotate(90deg)}
 details.bk .row.backup{margin-top:8px}
 @media (max-width:720px){footer{padding-bottom:96px}}
 details.bk summary::after{content:none;display:none}
+/* সিঙ্ক বোতাম ও জানালা */
+#syncBtn{position:relative}
+#syncBtn::after{content:"";position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.6}
+#syncBtn[data-st="ok"]::after{background:#2f9e75;opacity:1}
+#syncBtn[data-st="busy"]::after{background:#3f7fe0;opacity:1;animation:blink 1s infinite}
+#syncBtn[data-st="err"]::after{background:#d9534f;opacity:1}
+#syncBtn[data-st="offline"]::after{background:#e0a64b;opacity:1}
+@keyframes blink{50%{opacity:.25}}
+.sync-dlg{border:0;border-radius:20px;padding:18px 20px 20px;width:min(440px,calc(100vw - 24px));background:var(--surface);color:var(--ink);box-shadow:var(--shadow-lg)}
+.sync-dlg::backdrop{background:rgb(10 25 20 / .55);backdrop-filter:blur(2px)}
+.sync-dlg .grp-h{margin-bottom:6px}
+.sync-dlg input{width:100%}
+.sync-dlg .row{margin-top:10px}
+.sy-msg{min-height:1.2em;color:var(--bad,#c0392b);margin:8px 0 0}
+.linkish{background:none;border:0;color:var(--accent);padding:8px 0 0;cursor:pointer;font:inherit;text-decoration:underline}
+@media (max-width:380px){#syncBtn{min-width:36px;padding:0 6px}}
